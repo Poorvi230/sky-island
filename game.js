@@ -164,7 +164,9 @@ let player = {
     gravity: 0.8, vx: 0,
     speed: 9,
     jumpForce: -17,
-    jetpackTime: 0
+    jetpackTime: 0,
+    hp: 5,
+    invulnerableTime: 0
 };
 
 let platforms = [];
@@ -270,6 +272,10 @@ function startGame() {
     player.magnetTime = 0;
     player.hasShield = false;
     scoreDisplay.innerText = score;
+    player.hp = 5;
+    player.invulnerableTime = 0;
+    player.gravity = 0.8;
+    document.getElementById('hud-hp').innerText = '❤'.repeat(player.hp);
     document.getElementById('hud-coins').innerText = runCoins;
 
     player.x = GAME_WIDTH / 2 - 20;
@@ -378,6 +384,23 @@ function gameLoop() {
             document.getElementById('sky-background').style.background =
                 `linear-gradient(to bottom, hsl(${hue}, 50%, 10%), hsl(${hue}, 40%, ${lightness}%))`;
 
+            let bg = document.getElementById('sky-background');
+                if (score < 400) {
+                    player.gravity = 0.8;
+                    bg.style.background = 'linear-gradient(to bottom, #4facfe, #00f2fe)';
+                } else if (score < 1000) {
+                    player.gravity = 0.8;
+                    if (Math.random() < 0.005) {
+                        bg.style.background = '#ffffff';
+                        shakeTime = 6;
+                    } else {
+                        bg.style.background = 'linear-gradient(to bottom, #141e30, #243b55)';
+                    }
+                } else {
+                    player.gravity = 0.55;
+                    bg.style.background = 'linear-gradient(to bottom, #050510, #1a0826)';
+                }
+
             let calculatedScore = Math.floor(maxAltitude / 10);
             if (calculatedScore > score) {
                 score = calculatedScore;
@@ -449,15 +472,23 @@ function gameLoop() {
                     shakeTime = 10;
                     playSound('laser');
                     spawnParticles(player.x, player.y, '#4169E1', 40);
-                } else {
-                    gameState = "GAMEOVER";
-                    hud.classList.add('hidden');
-                    gameOverScreen.classList.remove('hidden');
-                    finalScoreDisplay.innerText = score;
-                    document.getElementById('best-score').innerText = bestScore;
-                    shakeTime = 20;
-                    spawnParticles(player.x, player.y, '#FF007F', 40);
+                } else if (player.invulnerableTime <= 0) {
+                    player.hp--;
+                    player.invulnerableTime = 60;
+                    shakeTime = 15;
                     playSound('death');
+                    spawnParticles(player.x, player.y, '#FF007F', 20);
+
+                    document.getElementById('hud-hp').innerText = '❤'.repeat(Math.max(0, player.hp)) + '🖤'.repeat(Math.max(0, 5 - player.hp));
+                    if (player.hp <= 0) {
+                        gameState = "GAMEOVER";
+                        hud.classList.add('hidden');
+                        gameOverScreen.classList.remove('hidden');
+                        finalScoreDisplay.innerText = score;
+                        document.getElementById('best-score').innerText = bestScore;
+                        shakeTime = 20;
+                        spawnParticles(player.x, player.y, '#FF007F', 50);
+                    }
                 }
             }
         });
@@ -489,6 +520,10 @@ function gameLoop() {
     platforms.forEach(plat => plat.draw(ctx));
 
     // our pixl birdie
+    if (player.invulnerableTime > 0) {
+        player.invulnerableTime--;
+    }
+    if (player.invulnerableTime === 0 || Math.floor(player.invulnerableTime / 4) % 2 !== 0) {
     let px = player.x;
     let py = player.y;
     let isMovingLeft = player.vx < 0;
@@ -516,6 +551,7 @@ function gameLoop() {
         ctx.stroke();
         ctx.fillStyle = 'rgba(65, 105, 225, 0.3)'
     }
+}
 
 
     ctx.fillStyle = 'rgba(255, 0, 50, 0.4)';
@@ -652,7 +688,7 @@ document.getElementById('skin-cyan').addEventListener('click', () => {
         playSound('jump');
     } else if (totalCoins >= 10) {
         totalCoins -= 10;
-        localStorage.setItem('skyIslandCyanSkin', totalCoins);
+        localStorage.setItem('skyIslandCoins', totalCoins);
         ownsCyan = true;
         localStorage.setItem('skyIslandCyanSkin', 'true');
 
