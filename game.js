@@ -423,7 +423,15 @@ function gameLoop() {
                     powerups.push({ x: randomX + 40, y: highestPlatform.y - 180, active: true, type: pType });
                 }
                 if (Math.random() < 0.30) {
-                    coins.push({ x: randomX + 40, y: highestPlatform.y - 40, active: true, angle: 0 });
+                    let count = Math.random() < 0.25 ? 5 : 1;
+                    for (let i = 0; i < count; i++) {
+                        coins.push({
+                            x: randomX + 40,
+                            y: highestPlatform.y - 155 - (i * 35),
+                            active: true,
+                            angle: 1 * 0.3
+                        });
+                    }
                 }
 
                 let birdChance = 0.02 + Math.min(score / 500, 1) * 0.38;
@@ -590,11 +598,11 @@ function gameLoop() {
     particles.forEach(p => p.draw(ctx));
 
     //--coins collectibiles
+    if (player.magnetTime > 0) player.magnetTime--;
     coins.forEach(c => {
         if (!c.active) return;
 
         if (player.magnetTime > 0) {
-            player.magnetTime--;
             let dx = (player.x + 20) - c.x;
             let dy = (player.y + 20) - c.y;
             let dist = Math.sqrt(dx * dx + dy * dy);
@@ -652,11 +660,14 @@ for (let i = 0; i < 40; i++) {
 }
 //shop
 let shopBtn = document.getElementById('shop-btn');
+let gameOverShopBtn = document.getElementById('gameover-shop-btn');
 let closeShopBtn = document.getElementById('close-shop-btn');
 let shopScreen = document.getElementById('shop-screen')
 let bankDisplay = document.getElementById('bank-coins');
+let fromGameOver = false;
 
 shopBtn.addEventListener('click', () => {
+    fromGameOver = false;
     startScreen.classList.add('hidden');
     shopScreen.classList.remove('hidden');
     bankDisplay.innerText = totalCoins;
@@ -665,10 +676,26 @@ shopBtn.addEventListener('click', () => {
         document.getElementById('skin-cyan').querySelector('p').innerHTML = "Shine in GRR<br>Owned!";
     }
 });
+gameOverShopBtn.addEventListener('click', () => {
+    fromGameOver = true;
+    gameOverScreen.classList.add('hidden');
+    shopScreen.classList.remove('hidden');
+    bankDisplay.innerText = totalCoins;
+
+    if(ownsCyan) {
+        document.getElementById('skin-cyan').querySelector('p').innerHTML = "Shine in GRR<br>Owned!";
+    }
+});
+
 closeShopBtn.addEventListener('click', () => {
     shopScreen.classList.add('hidden');
-    startScreen.classList.remove('hidden');
+    if (fromGameOver) {
+        gameOverScreen.classList.remove('hidden');
+    } else {
+        startScreen.classList.remove('hidden');
+    }
 });
+
 //equipping skin
 document.getElementById('skin-pink').addEventListener('click', () => {
     playerColor = '#FF007F';
