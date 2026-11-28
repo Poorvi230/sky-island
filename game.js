@@ -377,13 +377,6 @@ function gameLoop() {
                     star.x = Math.random() * GAME_WIDTH;
                 }
             });
-            //shift in skky colors
-            let lightness = Math.max(10, 75 - (maxAltitude / 200));
-            let hue = (200 + (maxAltitude / 100)) % 360;
-
-            document.getElementById('sky-background').style.background =
-                `linear-gradient(to bottom, hsl(${hue}, 50%, 10%), hsl(${hue}, 40%, ${lightness}%))`;
-
             let bg = document.getElementById('sky-background');
                 if (score < 400) {
                     player.gravity = 0.8;
@@ -626,6 +619,8 @@ function gameLoop() {
             player.y < c.y + 15 && player.y + player.height > c.y - 15) {
             c.active = false;
             runCoins++;
+            totalCoins++;
+            localStorage.setItem('skyIslandCoins', totalCoins);
             document.getElementById('hud-coins').innerText = runCoins;
             playSound('coin');
         }
@@ -667,7 +662,7 @@ shopBtn.addEventListener('click', () => {
     bankDisplay.innerText = totalCoins;
 
     if (ownsCyan) {
-        document.getElementById('skin-cyan').querySelector('p').innerHTML = "Cyan lit<br>Owned!";
+        document.getElementById('skin-cyan').querySelector('p').innerHTML = "Shine in GRR<br>Owned!";
     }
 });
 closeShopBtn.addEventListener('click', () => {
@@ -683,7 +678,7 @@ document.getElementById('skin-pink').addEventListener('click', () => {
 
 document.getElementById('skin-cyan').addEventListener('click', () => {
     if (ownsCyan) {
-        playerColor = '#00f0ff';
+        playerColor = '#079c1b';
         localStorage.setItem('skyIslandSkin', playerColor);
         playSound('jump');
     } else if (totalCoins >= 10) {
@@ -692,11 +687,11 @@ document.getElementById('skin-cyan').addEventListener('click', () => {
         ownsCyan = true;
         localStorage.setItem('skyIslandCyanSkin', 'true');
 
-        playerColor = '#00f0ff';
+        playerColor = '#079c1b';
         localStorage.setItem('skyIslandSkin', playerColor);
 
         bankDisplay.innerText = totalCoins;
-        document.getElementById('skin-cyan').querySelector('p').innerHTML = "Cyan Shine<br>Owned!";
+        document.getElementById('skin-cyan').querySelector('p').innerHTML = "Shine in GRR<br>Owned!";
         playSound('coin');
     }
 });
