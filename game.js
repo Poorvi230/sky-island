@@ -43,6 +43,8 @@ let score = 0;
 let totalCoins = parseInt(localStorage.getItem('skyIslandCoins')) || 0;
 let playerColor = localStorage.getItem('skyIslandSkin') || '#FF007F';
 let ownsCyan = localStorage.getItem('skyIslandCyanSkin') === 'true';
+let ownsDrone = localStorage.getItem('skyIslandDrone') === 'true';
+let drone = { x: 0, y: 0, fireTimer: 0 };
 
 let bestScore = sessionStorage.getItem('skyIslandBest') || 0;
 let maxAltitude = 0;
@@ -280,6 +282,9 @@ function startGame() {
 
     player.x = GAME_WIDTH / 2 - 20;
     player.y = GAME_HEIGHT / 2;
+    drone.x = player.x - 25;
+    drone.y = player.y;
+    drone.fireTimer = 0;
     player.vy = 0;
 
     generateStartingPlatforms();
@@ -378,21 +383,21 @@ function gameLoop() {
                 }
             });
             let bg = document.getElementById('sky-background');
-                if (score < 400) {
-                    player.gravity = 0.8;
-                    bg.style.background = 'linear-gradient(to bottom, #4facfe, #00f2fe)';
-                } else if (score < 1000) {
-                    player.gravity = 0.8;
-                    if (Math.random() < 0.005) {
-                        bg.style.background = '#ffffff';
-                        shakeTime = 6;
-                    } else {
-                        bg.style.background = 'linear-gradient(to bottom, #141e30, #243b55)';
-                    }
+            if (score < 400) {
+                player.gravity = 0.8;
+                bg.style.background = 'linear-gradient(to bottom, #4facfe, #00f2fe)';
+            } else if (score < 1000) {
+                player.gravity = 0.8;
+                if (Math.random() < 0.005) {
+                    bg.style.background = '#ffffff';
+                    shakeTime = 6;
                 } else {
-                    player.gravity = 0.55;
-                    bg.style.background = 'linear-gradient(to bottom, #050510, #1a0826)';
+                    bg.style.background = 'linear-gradient(to bottom, #141e30, #243b55)';
                 }
+            } else {
+                player.gravity = 0.55;
+                bg.style.background = 'linear-gradient(to bottom, #050510, #1a0826)';
+            }
 
             let calculatedScore = Math.floor(maxAltitude / 10);
             if (calculatedScore > score) {
@@ -441,7 +446,38 @@ function gameLoop() {
             }
         }
         // --- enemies entry
-        lasers.forEach(laser => laser.y += laser.vy);
+        lasers.forEach(laser => {
+            laser.x += laser.vx || 0;
+            laser.y += laser.vy;
+        });
+        if (ownsDrone) {
+            let targetX = player.x + (player.vx < 0 ? 50 : -26);
+            let targetY = player.y - 8 + Math.sin(Date.now() / 180) * 6;
+            drone.x += (targetX - drone.x) * 0.15;
+            drone.y += (targetY - drone.y) * 0.15;
+
+            if (drone.fireTimer > 0) drone.fireTimer--;
+            if (drone.fireTimer <= 0) {
+                let targetBird = birds.find(b => !b.isDead && b.y > -20 && b.y < GAME_HEIGHT);
+                if (targetBird) {
+                    let dx = (targetBird.x + targetBird.width / 2) - (drone.x + 9);
+                    let dy = (targetBird.y + targetBird.height / 2) - (drone.y + 7);
+                    let dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist > 0) {
+                        lasers.push({
+                            x: drone.x + 6,
+                            y: drone.y,
+                            vx: (dx / dist) * 12,
+                            vy: (dy / dist) * 12,
+                            isDrone: true
+                        });
+                        playSound('laser');
+                        drone.fireTimer = 65;
+                    }
+                }
+
+            }
+        }
 
         birds.forEach(bird => {
             bird.update();
@@ -454,7 +490,7 @@ function gameLoop() {
                     laser.y = -999;
                     spawnParticles(bird.x + bird.width / 2, bird.y, '#e67357', 20);
                     shakeTime = 5;
-                    score += 50; // Bonus point
+                    score += 50; // Bonus bonus bonus
                     scoreDisplay.innerText = score;
                 }
             });
@@ -525,34 +561,44 @@ function gameLoop() {
         player.invulnerableTime--;
     }
     if (player.invulnerableTime === 0 || Math.floor(player.invulnerableTime / 4) % 2 !== 0) {
-    let px = player.x;
-    let py = player.y;
-    let isMovingLeft = player.vx < 0;
+        let px = player.x;
+        let py = player.y;
+        let isMovingLeft = player.vx < 0;
 
-    ctx.fillStyle = playerColor;
-    ctx.fillRect(px + 8, py + 8, 24, 24);
+        ctx.fillStyle = playerColor;
+        ctx.fillRect(px + 8, py + 8, 24, 24);
 
-    ctx.fillStyle = '#333';
-    ctx.fillRect(isMovingLeft ? px + 32 : px + 4, py + 16, 4, 8);
+        ctx.fillStyle = '#333';
+        ctx.fillRect(isMovingLeft ? px + 32 : px + 4, py + 16, 4, 8);
 
-    ctx.fillStyle = player.vy < 0 ? '#fff' : '#ddd';
-    ctx.fillRect(px + 12, player.vy < 0 ? py + 12 : py + 16, 16, 8)
+        ctx.fillStyle = player.vy < 0 ? '#fff' : '#ddd';
+        ctx.fillRect(px + 12, player.vy < 0 ? py + 12 : py + 16, 16, 8)
 
-    ctx.fillStyle = '#FFD700';
-    ctx.fillRect(isMovingLeft ? px : px + 32, py + 12, 8, 6);
+        ctx.fillStyle = '#FFD700';
+        ctx.fillRect(isMovingLeft ? px : px + 32, py + 12, 8, 6);
 
-    ctx.fillStyle = '#000';
-    ctx.fillRect(isMovingLeft ? px + 12 : px + 24, py + 10, 4, 4);
+        ctx.fillStyle = '#000';
+        ctx.fillRect(isMovingLeft ? px + 12 : px + 24, py + 10, 4, 4);
 
-    if (player.hasShield) {
-        ctx.beginPath();
-        ctx.arc(px + 20, py + 20, 30, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(65, 105, 225, 0.8)';
-        ctx.lineWidth = 4;
-        ctx.stroke();
-        ctx.fillStyle = 'rgba(65, 105, 225, 0.3)'
+        if (player.hasShield) {
+            ctx.beginPath();
+            ctx.arc(px + 20, py + 20, 30, 0, Math.PI * 2);
+            ctx.strokeStyle = 'rgba(65, 105, 225, 0.8)';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(65, 105, 225, 0.3)'
+        }
+    } if (ownsDrone) {
+        ctx.fillStyle = '#2b3a42';
+        ctx.fillRect(drone.x, drone.y, 18, 14);
+        ctx.fillStyle = '#00f0ff';
+        ctx.fillRect(drone.x + 4, drone.y + 4, 10, 4);
+        ctx.fillRect(drone.x + 8, drone.y - 4, 2, 4);
+        if (Math.random() > 0.3) {
+            ctx.fillStyle = '#FFD700';
+            ctx.fillRect(drone.x + 6, drone.y + 14, 6, 4);
+        }
     }
-}
 
 
     ctx.fillStyle = 'rgba(255, 0, 50, 0.4)';
@@ -589,8 +635,8 @@ function gameLoop() {
 
     birds.forEach(b => b.draw(ctx));
     lasers.forEach(l => {
-        ctx.fillStyle = '#80ed99';
-        ctx.fillRect(l.x, l.y, 4, 15);
+        ctx.fillStyle = l.isDrone ? '#00f0ff' : '#80ed99';
+        ctx.fillRect(l.x, l.y, l.isDrone ? 7 : 4, l.isDrone ? 7 : 15);
     });
 
     particles.forEach(p => p.update());
@@ -635,7 +681,7 @@ function gameLoop() {
     });
     coins = coins.filter(c => c.active && c.y < GAME_HEIGHT + 100);
     birds = birds.filter(b => b.y < GAME_HEIGHT + 100 && !b.isDead);
-    lasers = lasers.filter(l => l.y > -100);
+    lasers = lasers.filter(l => l.y > -100 && l.y < GAME_HEIGHT + 100 && l.x > -50 && l.x < GAME_WIDTH + 50);
     powerups = powerups.filter(p => p.y < GAME_HEIGHT + 120);
 
     ctx.restore();
@@ -675,6 +721,9 @@ shopBtn.addEventListener('click', () => {
     if (ownsCyan) {
         document.getElementById('skin-cyan').querySelector('p').innerHTML = "Shine in GRR<br>Owned!";
     }
+    if (ownsDrone) {
+        document.getElementById('buy-drone').querySelector('p').innerHTML = "Wingman Drone<br><strong>Active!</strong>";
+    }
 });
 gameOverShopBtn.addEventListener('click', () => {
     fromGameOver = true;
@@ -682,8 +731,11 @@ gameOverShopBtn.addEventListener('click', () => {
     shopScreen.classList.remove('hidden');
     bankDisplay.innerText = totalCoins;
 
-    if(ownsCyan) {
+    if (ownsCyan) {
         document.getElementById('skin-cyan').querySelector('p').innerHTML = "Shine in GRR<br>Owned!";
+    }
+    if (ownsDrone) {
+        document.getElementById('buy-drone').querySelector('p').innerHTML = "Wingman Drone<br><strong>Active!</strong>";
     }
 });
 
@@ -722,3 +774,14 @@ document.getElementById('skin-cyan').addEventListener('click', () => {
         playSound('coin');
     }
 });
+document.getElementById('buy-drone').addEventListener('click', () => {
+    if (!ownsDrone && totalCoins >= 25) {
+        totalCoins -= 25;
+        localStorage.setItem('skyIslandCoins', totalCoins);
+        ownsDrone = true;
+        localStorage.setItem('skyIslandDrone', 'true');
+        bankDisplay.innerText = totalCoins;
+        document.getElementById('buy-drone').querySelector('p').innerHTML = "Wingman Drone<br><strong>Active!</strong>";
+        playSound('coin');
+    }
+})
